@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10243a">
+  <title>Family Ledger — Contributions</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body class="bg-slate-50 text-slate-800">
+  <div id="toast" class="toast" role="status"></div>
+
+  <main id="loginView" class="login-shell">
+    <section class="login-card">
+      <div class="brand-mark">FL</div>
+      <p class="eyebrow">PRIVATE FAMILY WORKSPACE</p>
+      <h1 class="text-3xl font-extrabold tracking-tight text-slate-900">Family Ledger</h1>
+      <p class="mt-2 text-sm text-slate-500">Record real contributions. Keep every family expense transparent.</p>
+      <form id="loginForm" class="mt-8 space-y-4">
+        <label class="field-label">Username<input id="loginUsername" autocomplete="username" class="field" placeholder="e.g. brother1" required></label>
+        <label class="field-label">Password<input id="loginPassword" type="password" autocomplete="current-password" class="field" placeholder="Your password" required></label>
+        <button class="btn-primary w-full" type="submit">Sign in <span>→</span></button>
+      </form>
+      <p class="mt-5 text-xs text-slate-400">Only invited family members can access this ledger.</p>
+    </section>
+  </main>
+
+  <div id="appView" class="app-shell hidden">
+    <aside id="sidebar" class="sidebar">
+      <div class="brand-row"><div class="brand-mark small">FL</div><div><div class="font-extrabold text-white">Family Ledger</div><div class="text-xs text-slate-400">Contribution tracker</div></div></div>
+      <div class="side-caption">WORKSPACE</div>
+      <nav class="nav-list">
+        <button class="nav-item active" data-page="dashboard"><span>▦</span> Dashboard</button>
+        <button class="nav-item" data-page="history"><span>▤</span> Expense history</button>
+        <button class="nav-item" data-page="events"><span>✦</span> Family events</button>
+        <button class="nav-item" data-page="brothers"><span>♧</span> Brothers</button>
+        <button class="nav-item" data-page="reports"><span>▥</span> Reports</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="user-mini"><div id="userAvatar" class="avatar">B</div><div class="min-w-0"><div id="userName" class="text-sm font-bold text-white truncate">Brother</div><div id="userRole" class="text-xs text-slate-400">Member</div></div></div>
+        <button id="passwordBtn" class="side-action">Change password</button>
+        <button id="logoutBtn" class="side-action">↪ Sign out</button>
+      </div>
+    </aside>
+
+    <section class="main-area">
+      <header class="topbar">
+        <button id="menuBtn" class="mobile-menu" aria-label="Open menu">☰</button>
+        <div><p class="eyebrow">FAMILY FINANCES</p><h2 id="pageTitle" class="text-xl font-extrabold text-slate-900">Dashboard</h2></div>
+        <div class="topbar-right"><span class="live-dot"></span><span class="text-xs font-semibold text-slate-500">Shared family ledger</span><button id="quickAddBtn" class="btn-primary compact">＋ Add expense</button></div>
+      </header>
+      <div class="page-wrap">
+        <section id="dashboardPage" class="page">
+          <div class="welcome-row"><div><h1 class="text-2xl font-extrabold text-slate-900">Your family overview</h1><p class="mt-1 text-sm text-slate-500">A clear view of what has actually been contributed.</p></div><div id="todayLabel" class="date-chip"></div></div>
+          <div id="statsGrid" class="stats-grid"></div>
+          <div class="content-grid">
+            <div class="panel"><div class="panel-head"><div><h3>Contributions by brother</h3><p>All recorded contributions</p></div></div><div class="chart-box"><canvas id="brotherChart"></canvas></div></div>
+            <div class="panel"><div class="panel-head"><div><h3>Monthly contributions</h3><p>Last 6 months</p></div></div><div class="chart-box"><canvas id="monthlyChart"></canvas></div></div>
+          </div>
+          <div class="content-grid lower-grid">
+            <div class="panel"><div class="panel-head"><div><h3>Recent transactions</h3><p>Latest family expense entries</p></div><button class="text-link" data-goto="history">View all →</button></div><div id="recentTable"></div></div>
+            <div class="panel"><div class="panel-head"><div><h3>Contribution snapshot</h3><p>Share of total recorded contributions</p></div></div><div id="contributionSnapshot" class="snapshot-list"></div><div id="topContributor" class="top-contributor"></div><div class="mt-4"><div class="text-xs font-extrabold text-slate-700 mb-3">Expense category breakdown</div><div id="categoryBreakdown" class="snapshot-list"></div></div></div>
+          </div>
+        </section>
+
+        <section id="historyPage" class="page hidden">
+          <div class="page-heading"><div><h1>Expense history</h1><p>Search and manage recorded transactions.</p></div><button class="btn-primary" id="historyAddBtn">＋ Add expense</button></div>
+          <div class="panel">
+            <div class="filter-row">
+              <input id="searchInput" class="field filter-search" placeholder="Search purpose or note…">
+              <input id="fromDate" class="field" type="date" aria-label="From date">
+              <input id="toDate" class="field" type="date" aria-label="To date">
+              <select id="brotherFilter" class="field"><option value="">All brothers</option></select>
+              <select id="categoryFilter" class="field"><option value="">All categories</option></select>
+              <button id="clearFilters" class="btn-light">Clear</button>
+            </div>
+            <div id="historyTable"></div>
+          </div>
+        </section>
+
+        <section id="eventsPage" class="page hidden">
+          <div class="page-heading"><div><h1>Family events</h1><p>Record contributions for a particular family occasion, separately from general expenses.</p></div><button id="createEventBtn" class="btn-primary hidden">＋ Create event</button></div>
+          <div id="eventsGrid" class="brother-grid"></div>
+        </section>
+
+        <section id="brothersPage" class="page hidden">
+          <div class="page-heading"><div><h1>Brother contributions</h1><p>Individual totals based only on actual recorded payments.</p></div></div>
+          <div id="brotherCards" class="brother-grid"></div>
+        </section>
+
+        <section id="reportsPage" class="page hidden">
+          <div class="page-heading"><div><h1>Reports & exports</h1><p>Review monthly, yearly, individual and purpose-wise contributions.</p></div><button id="exportBtn" class="btn-primary">↓ Export filtered CSV</button></div>
+          <div class="panel report-controls">
+            <label class="field-label">Report type<select id="reportType" class="field"><option value="monthly">Monthly</option><option value="yearly">Yearly</option><option value="brother">Individual brother</option><option value="purpose">Purpose / category</option></select></label>
+            <label class="field-label" id="reportPeriodWrap">Month<input id="reportPeriod" type="month" class="field"></label>
+            <label class="field-label hidden" id="reportYearWrap">Year<input id="reportYear" type="number" class="field" min="2000" max="2100"></label>
+            <label class="field-label hidden" id="reportBrotherWrap">Brother<select id="reportBrother" class="field"></select></label>
+            <button id="runReportBtn" class="btn-primary self-end">Generate report</button>
+          </div>
+          <div id="reportSummary" class="stats-grid report-stats"></div>
+          <div class="panel"><div class="panel-head"><div><h3 id="reportTitle">Report details</h3><p id="reportSubtitle">Choose report criteria above.</p></div></div><div id="reportTable"></div></div>
+        </section>
+      </div>
+    </section>
+  </div>
+
+  <div id="expenseModal" class="modal hidden">
+    <div class="modal-backdrop" data-close="expenseModal"></div>
+    <section class="modal-card">
+      <div class="modal-head"><div><p class="eyebrow">FAMILY LEDGER</p><h2 id="expenseModalTitle">Add an expense</h2></div><button class="close-btn" data-close="expenseModal">×</button></div>
+      <form id="expenseForm" class="space-y-4">
+        <input type="hidden" id="expenseId">
+        <label class="field-label">Contribution type<select id="expenseType" class="field"><option value="General">General family expense</option><option value="Event">Specific family event</option></select></label>
+        <label id="expenseEventWrap" class="field-label hidden">Select family event<select id="expenseEvent" class="field" required></select></label>
+        <label class="field-label">Expense purpose<input id="expensePurpose" class="field" maxlength="120" placeholder="e.g. Monthly groceries" required></label>
+        <div class="form-two"><label class="field-label">Amount (PKR)<input id="expenseAmount" class="field" type="number" min="1" step="0.01" required placeholder="0"></label><label class="field-label">Expense date<input id="expenseDate" class="field" type="date" required></label></div>
+        <div class="form-two"><label id="paidByInputWrap" class="field-label">Paid by<input id="expensePaidBy" class="field locked-field" readonly></label><label id="paidBySelectWrap" class="field-label hidden">Record contribution for<select id="expensePaidBySelect" class="field"></select></label><label class="field-label">Category<select id="expenseCategory" class="field"><option>Groceries</option><option>Utilities</option><option>Rent</option><option>Medical</option><option>Education</option><option>Transport</option><option>Home maintenance</option><option>Family event</option><option>Other</option></select></label></div>
+        <label class="field-label">Note <span class="optional">(optional)</span><textarea id="expenseNote" class="field" rows="3" maxlength="500" placeholder="Add a short note…"></textarea></label>
+        <div class="modal-actions"><button type="button" class="btn-light" data-close="expenseModal">Cancel</button><button id="saveExpenseBtn" class="btn-primary" type="submit">Save transaction</button></div>
+      </form>
+    </section>
+  </div>
+
+  <div id="eventModal" class="modal hidden"><div class="modal-backdrop" data-close="eventModal"></div><section class="modal-card"><div class="modal-head"><div><p class="eyebrow">ADMINISTRATION</p><h2 id="eventModalTitle">Create family event</h2></div><button class="close-btn" data-close="eventModal">×</button></div><form id="eventForm" class="space-y-4"><input type="hidden" id="eventId"><label class="field-label">Event name<input id="eventName" class="field" maxlength="100" required placeholder="e.g. Family wedding"></label><label class="field-label">Description<textarea id="eventDescription" class="field" maxlength="500" rows="2"></textarea></label><div class="form-two"><label class="field-label">Event date<input id="eventDate" class="field" type="date" required></label><label class="field-label">Status<select id="eventStatus" class="field"><option>Upcoming</option><option>Active</option><option>Completed</option><option>Cancelled</option></select></label></div><label class="field-label">Location (optional)<input id="eventLocation" class="field" maxlength="150"></label><div class="modal-actions"><button type="button" class="btn-light" data-close="eventModal">Cancel</button><button class="btn-primary" type="submit">Save event</button></div></form></section></div>
+
+  <div id="passwordModal" class="modal hidden">
+    <div class="modal-backdrop" data-close="passwordModal"></div><section class="modal-card narrow">
+      <div class="modal-head"><div><p class="eyebrow">ACCOUNT SECURITY</p><h2>Change password</h2></div><button class="close-btn" data-close="passwordModal">×</button></div>
+      <form id="passwordForm" class="space-y-4">
+        <label class="field-label">Current password<input id="currentPassword" class="field" type="password" required></label>
+        <label class="field-label">New password<input id="newPassword" class="field" type="password" minlength="10" required><span class="hint">Use at least 10 characters.</span></label>
+        <div class="modal-actions"><button type="button" class="btn-light" data-close="passwordModal">Cancel</button><button class="btn-primary" type="submit">Update password</button></div>
+      </form>
+    </section>
+  </div>
+
+  <div id="confirmModal" class="modal hidden"><div class="modal-backdrop" data-close="confirmModal"></div><section class="modal-card narrow"><h2 class="text-xl font-extrabold">Delete transaction?</h2><p class="mt-2 text-sm text-slate-500">This permanently removes this recorded transaction. This action cannot be undone.</p><div class="modal-actions mt-6"><button class="btn-light" data-close="confirmModal">Cancel</button><button id="confirmDeleteBtn" class="btn-danger">Delete transaction</button></div></section></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
