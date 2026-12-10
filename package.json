@@ -1,0 +1,9 @@
+{
+  "name": "family-expense-contribution-tracker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Four-member family contribution tracker with Google Apps Script and Sheets",
+  "scripts": {
+    "dev": "vercel dev"
+  }
+}
