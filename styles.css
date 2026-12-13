@@ -71,3 +71,6 @@ button, .nav-item, .side-action { min-height: 40px; }
   .filter-row .field, .filter-row .filter-search, #clearFilters { grid-column: auto; }
   .topbar-right .btn-primary { font-size: 11px; }
 }
+#eventsGrid { grid-template-columns: minmax(0, 1fr); }
+.page-wrap:has(#eventsPage:not(.hidden)) { max-width: none; }
+#eventsGrid .brother-card { width: 100%; }

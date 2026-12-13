@@ -91,6 +91,9 @@ function renderDashboard(){
   const months=[];const now=new Date();for(let i=5;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);months.push({key:d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'),label:d.toLocaleDateString('en-PK',{month:'short'})+' '+String(d.getFullYear()).slice(-2)})}
   const monthly=months.map(m=>state.expenses.filter(e=>e.date.startsWith(m.key)).reduce((s,e)=>s+Number(e.amount),0));
   drawChart('monthlyChart','line',months.map(m=>m.label),monthly,'Monthly total (PKR)');
+  const currentMonth=today().slice(0,7), monthItems=state.expenses.filter(e=>e.date.startsWith(currentMonth));
+  $('monthlyPeopleLabel').textContent='Actual payments recorded in '+new Date().toLocaleDateString('en-PK',{month:'long',year:'numeric'});
+  $('monthlyPeopleTable').innerHTML=`<div class="table-wrap"><table class="data-table"><thead><tr><th>Person</th><th>Transactions</th><th>Monthly contribution</th><th>Share of month</th></tr></thead><tbody>${contributors.map(u=>{const own=monthItems.filter(e=>e.paidBy===u.username),sum=own.reduce((s,e)=>s+Number(e.amount||0),0),monthTotal=monthItems.reduce((s,e)=>s+Number(e.amount||0),0);return `<tr><td><div class="person-cell"><span class="tiny-avatar">${initials(u.name)}</span>${escapeHtml(u.name)}</div></td><td>${own.length}</td><td class="amount">${money(sum)}</td><td>${monthTotal?(sum/monthTotal*100).toFixed(1):'0.0'}%</td></tr>`}).join('')}</tbody></table></div>`;
   $('recentTable').innerHTML=tableHTML(state.expenses.slice(0,6),false);
   const max=t.total?Math.max(...values):0;
   $('contributionSnapshot').innerHTML=contributors.map((u,i)=>{const v=values[i],pct=t.total?v/t.total*100:0;return `<div class="snapshot-item"><span class="snapshot-name">${escapeHtml(u.name)}</span><span class="snapshot-value">${money(v)} · ${pct.toFixed(1)}%</span><div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div></div>`}).join('');
@@ -115,14 +118,21 @@ function canManage(e){return state.user&&(state.user.role==='admin'||(state.user
 function fillFilters(){
   $('brotherFilter').innerHTML='<option value="">All brothers</option>'+contributorUsers().map(u=>`<option value="${escapeHtml(u.username)}">${escapeHtml(u.name)}</option>`).join('');
   $('categoryFilter').innerHTML='<option value="">All categories</option>'+CATEGORIES.map(c=>`<option>${c}</option>`).join('');
+  const years=[...new Set([today().slice(0,4),...state.expenses.map(e=>e.date.slice(0,4)).filter(Boolean)])].sort().reverse();
+  $('yearFilter').innerHTML='<option value="">Select year</option>'+years.map(y=>`<option>${y}</option>`).join('');
+  $('monthFilter').value=today().slice(0,7);
+  $('yearFilter').value=years.includes(today().slice(0,4))?today().slice(0,4):'';
 }
 function filteredExpenses(){
-  const q=$('searchInput').value.toLowerCase(),from=$('fromDate').value,to=$('toDate').value,brother=$('brotherFilter').value,cat=$('categoryFilter').value;
-  return state.expenses.filter(e=>(!q||(e.purpose+' '+e.note).toLowerCase().includes(q))&&(!from||e.date>=from)&&(!to||e.date<=to)&&(!brother||e.paidBy===brother)&&(!cat||e.category===cat));
+  const q=$('searchInput').value.toLowerCase(),from=$('fromDate').value,to=$('toDate').value,brother=$('brotherFilter').value,cat=$('categoryFilter').value,period=$('periodFilter').value,month=$('monthFilter').value,year=$('yearFilter').value;
+  return state.expenses.filter(e=>(!q||(e.purpose+' '+e.note).toLowerCase().includes(q))&&(!from||e.date>=from)&&(!to||e.date<=to)&&(!brother||e.paidBy===brother)&&(!cat||e.category===cat)&&(!period||period==='monthly'&&!month||period==='yearly'&&!year||(period==='monthly'&&e.date.startsWith(month))||(period==='yearly'&&e.date.startsWith(year))));
 }
 function renderHistory(){$('historyTable').innerHTML=tableHTML(filteredExpenses(),true);bindTableActions()}
-['searchInput','fromDate','toDate','brotherFilter','categoryFilter'].forEach(id=>$(id).addEventListener('input',renderHistory));
-$('clearFilters').addEventListener('click',()=>{['searchInput','fromDate','toDate','brotherFilter','categoryFilter'].forEach(id=>$(id).value='');renderHistory()});
+function updatePeriodFilters(){const p=$('periodFilter').value;$('monthFilter').classList.toggle('hidden',p!=='monthly');$('yearFilter').classList.toggle('hidden',p!=='yearly');renderHistory()}
+['searchInput','fromDate','toDate','monthFilter'].forEach(id=>$(id).addEventListener('input',renderHistory));
+['brotherFilter','categoryFilter','yearFilter'].forEach(id=>$(id).addEventListener('change',renderHistory));
+$('periodFilter').addEventListener('change',updatePeriodFilters);
+$('clearFilters').addEventListener('click',()=>{['searchInput','fromDate','toDate','brotherFilter','categoryFilter'].forEach(id=>$(id).value='');$('periodFilter').value='';$('monthFilter').value=today().slice(0,7);updatePeriodFilters()});
 function bindTableActions(){
   document.querySelectorAll('[data-edit]').forEach(b=>b.addEventListener('click',()=>openEdit(b.dataset.edit)));
   document.querySelectorAll('[data-delete]').forEach(b=>b.addEventListener('click',()=>{state.deleteId=b.dataset.delete;showModal('confirmModal')}));
@@ -212,14 +222,23 @@ function fillExpenseEventOptions(){
 }
 function renderEvents(){
   const grid=$('eventsGrid'); if(!grid)return;
-  if(!state.events.length){grid.innerHTML='<div class="empty-state">No family events have been created yet.</div>';return;}
-  grid.innerHTML=state.events.map(ev=>{const items=state.expenses.filter(e=>e.eventId===ev.eventId),total=items.reduce((a,e)=>a+Number(e.amount||0),0);const contributors={};items.forEach(e=>contributors[e.paidByName]=(contributors[e.paidByName]||0)+Number(e.amount||0));
+  const selectedYear=$('eventYearFilter').value;
+  const eventYears=[...new Set(state.events.map(ev=>String(ev.eventDate||'').slice(0,4)).filter(Boolean))].sort().reverse();
+  $('eventYearFilter').innerHTML='<option value="">All years</option>'+eventYears.map(y=>`<option>${y}</option>`).join('');
+  $('eventYearFilter').value=eventYears.includes(selectedYear)?selectedYear:'';
+  const q=$('eventSearch').value.trim().toLowerCase(),status=$('eventStatusFilter').value,year=$('eventYearFilter').value;
+  const visible=state.events.filter(ev=>(!q||(ev.eventName+' '+ev.description+' '+ev.location).toLowerCase().includes(q))&&(!status||ev.status===status)&&(!year||String(ev.eventDate).startsWith(year)));
+  if(!visible.length){grid.innerHTML=`<div class="empty-state">${state.events.length?'No events match these filters.':'No family events have been created yet.'}</div>`;return;}
+  grid.innerHTML=visible.map(ev=>{const items=state.expenses.filter(e=>e.eventId===ev.eventId),total=items.reduce((a,e)=>a+Number(e.amount||0),0);const contributors={};items.forEach(e=>contributors[e.paidByName]=(contributors[e.paidByName]||0)+Number(e.amount||0));
     return `<article class="brother-card"><div class="brother-card-head"><div class="avatar">✦</div><div><h3>${escapeHtml(ev.eventName)}</h3><p>${escapeHtml(ev.eventDate)} · ${escapeHtml(ev.location||'Location not set')}</p></div></div><span class="pill">${escapeHtml(ev.status)}</span><p class="text-sm text-slate-500 mt-3">${escapeHtml(ev.description||'')}</p><div class="brother-total">${money(total)}</div><div class="metric-label">${items.length} contributions recorded</div><div class="snapshot-list mt-3">${Object.entries(contributors).map(([n,v])=>`<div class="snapshot-item"><span>${escapeHtml(n)}</span><strong>${money(v)}</strong></div>`).join('')||'<div class="text-xs text-slate-400">No contributions yet.</div>'}</div><div class="modal-actions mt-4">${state.user.role!=='viewer'?`<button class="btn-light" data-event-contribute="${escapeHtml(ev.eventId)}" ${ev.status!=='Active'&&state.user.role!=='admin'?'disabled':''}>Add contribution</button>`:''}${state.user.role==='admin'?`<button class="btn-light" data-event-edit="${escapeHtml(ev.eventId)}">Edit</button><button class="btn-light" data-event-archive="${escapeHtml(ev.eventId)}">Archive</button>`:''}</div><div class="mt-3">${tableHTML(items,false)}</div></article>`;
   }).join('');
   document.querySelectorAll('[data-event-contribute]').forEach(btn=>btn.addEventListener('click',()=>{openAdd();$('expenseType').value='Event';$('expenseEventWrap').classList.remove('hidden');$('expenseEvent').required=true;$('expenseEvent').value=btn.dataset.eventContribute;}));
   document.querySelectorAll('[data-event-edit]').forEach(btn=>btn.addEventListener('click',()=>openEventEdit(btn.dataset.eventEdit)));
   document.querySelectorAll('[data-event-archive]').forEach(btn=>btn.addEventListener('click',async()=>{if(!confirm('Archive this event? Its history will remain in the expense ledger.'))return;try{await api('archiveEvent',{eventId:btn.dataset.eventArchive});await refreshData();toast('Event archived.')}catch(err){toast(err.message,true)}}));
 }
+$('eventSearch')?.addEventListener('input',renderEvents);
+['eventStatusFilter','eventYearFilter'].forEach(id=>$(id)?.addEventListener('change',renderEvents));
+$('clearEventFilters')?.addEventListener('click',()=>{$('eventSearch').value='';$('eventStatusFilter').value='';$('eventYearFilter').value='';renderEvents()});
 $('expenseType')?.addEventListener('change',()=>{const isEvent=$('expenseType').value==='Event';$('expenseEventWrap').classList.toggle('hidden',!isEvent);$('expenseEvent').required=isEvent;});
 $('createEventBtn')?.addEventListener('click',()=>{ if(state.user?.role!=='admin')return; $('eventForm').reset();$('eventId').value='';$('eventDate').value=today();$('eventStatus').value='Upcoming';$('eventModalTitle').textContent='Create family event';showModal('eventModal'); });
 function openEventEdit(id){const ev=state.events.find(x=>x.eventId===id);if(!ev)return;$('eventId').value=ev.eventId;$('eventName').value=ev.eventName;$('eventDescription').value=ev.description;$('eventDate').value=ev.eventDate;$('eventLocation').value=ev.location;$('eventStatus').value=ev.status;$('eventModalTitle').textContent='Edit family event';showModal('eventModal');}
