@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <link rel="stylesheet" href="/styles.css">
+  <?!= include('Styles'); ?>
 </head>
 <body class="bg-slate-50 text-slate-800">
   <div id="toast" class="toast" role="status"></div>
@@ -57,12 +57,12 @@
       <div class="page-wrap">
         <section id="dashboardPage" class="page">
           <div class="welcome-row"><div><h1 class="text-2xl font-extrabold text-slate-900">Your family overview</h1><p class="mt-1 text-sm text-slate-500">A clear view of what has actually been contributed.</p></div><div id="todayLabel" class="date-chip"></div></div>
+          <div class="panel mb-4"><div class="panel-head"><div><h3>Monthly contribution by person</h3><p id="monthlyPeopleLabel">Actual payments recorded this month</p></div><label class="dashboard-type-filter"><span>Expense type</span><select id="dashboardExpenseType" class="field"><option value="General">General expenses</option><option value="Event">Family events</option></select></label></div><div id="monthlyPeopleTable"></div></div>
           <div id="statsGrid" class="stats-grid"></div>
           <div class="content-grid">
             <div class="panel"><div class="panel-head"><div><h3>Contributions by brother</h3><p>All recorded contributions</p></div></div><div class="chart-box"><canvas id="brotherChart"></canvas></div></div>
             <div class="panel"><div class="panel-head"><div><h3>Monthly contributions</h3><p>Last 6 months</p></div></div><div class="chart-box"><canvas id="monthlyChart"></canvas></div></div>
           </div>
-          <div class="panel mb-4"><div class="panel-head"><div><h3>Monthly contribution by person</h3><p id="monthlyPeopleLabel">Actual payments recorded this month</p></div></div><div id="monthlyPeopleTable"></div></div>
           <div class="content-grid lower-grid">
             <div class="panel"><div class="panel-head"><div><h3>Recent transactions</h3><p>Latest family expense entries</p></div><button class="text-link" data-goto="history">View all →</button></div><div id="recentTable"></div></div>
             <div class="panel"><div class="panel-head"><div><h3>Contribution snapshot</h3><p>Share of total recorded contributions</p></div></div><div id="contributionSnapshot" class="snapshot-list"></div><div id="topContributor" class="top-contributor"></div><div class="mt-4"><div class="text-xs font-extrabold text-slate-700 mb-3">Expense category breakdown</div><div id="categoryBreakdown" class="snapshot-list"></div></div></div>
@@ -146,6 +146,6 @@
 
   <div id="confirmModal" class="modal hidden"><div class="modal-backdrop" data-close="confirmModal"></div><section class="modal-card narrow"><h2 class="text-xl font-extrabold">Delete transaction?</h2><p class="mt-2 text-sm text-slate-500">This permanently removes this recorded transaction. This action cannot be undone.</p><div class="modal-actions mt-6"><button class="btn-light" data-close="confirmModal">Cancel</button><button id="confirmDeleteBtn" class="btn-danger">Delete transaction</button></div></section></div>
 
-  <script src="/app.js" defer></script>
+  <?!= include('JavaScript'); ?>
 </body>
 </html>

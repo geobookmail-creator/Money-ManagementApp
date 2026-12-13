@@ -91,9 +91,11 @@ function renderDashboard(){
   const months=[];const now=new Date();for(let i=5;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);months.push({key:d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'),label:d.toLocaleDateString('en-PK',{month:'short'})+' '+String(d.getFullYear()).slice(-2)})}
   const monthly=months.map(m=>state.expenses.filter(e=>e.date.startsWith(m.key)).reduce((s,e)=>s+Number(e.amount),0));
   drawChart('monthlyChart','line',months.map(m=>m.label),monthly,'Monthly total (PKR)');
-  const currentMonth=today().slice(0,7), monthItems=state.expenses.filter(e=>e.date.startsWith(currentMonth));
-  $('monthlyPeopleLabel').textContent='Actual payments recorded in '+new Date().toLocaleDateString('en-PK',{month:'long',year:'numeric'});
-  $('monthlyPeopleTable').innerHTML=`<div class="table-wrap"><table class="data-table"><thead><tr><th>Person</th><th>Transactions</th><th>Monthly contribution</th><th>Share of month</th></tr></thead><tbody>${contributors.map(u=>{const own=monthItems.filter(e=>e.paidBy===u.username),sum=own.reduce((s,e)=>s+Number(e.amount||0),0),monthTotal=monthItems.reduce((s,e)=>s+Number(e.amount||0),0);return `<tr><td><div class="person-cell"><span class="tiny-avatar">${initials(u.name)}</span>${escapeHtml(u.name)}</div></td><td>${own.length}</td><td class="amount">${money(sum)}</td><td>${monthTotal?(sum/monthTotal*100).toFixed(1):'0.0'}%</td></tr>`}).join('')}</tbody></table></div>`;
+  const currentMonth=today().slice(0,7), selectedType=$('dashboardExpenseType').value;
+  const monthItems=state.expenses.filter(e=>e.date.startsWith(currentMonth)&&(e.expenseType||'General')===selectedType);
+  const typeLabel=selectedType==='Event'?'family event':'general expense';
+  $('monthlyPeopleLabel').textContent=`${selectedType==='Event'?'Family event':'General expense'} payments recorded in ${new Date().toLocaleDateString('en-PK',{month:'long',year:'numeric'})}`;
+  $('monthlyPeopleTable').innerHTML=`<div class="table-wrap"><table class="data-table"><thead><tr><th>Person</th><th>Transactions</th><th>Monthly contribution</th><th>Share of ${typeLabel}</th></tr></thead><tbody>${contributors.map(u=>{const own=monthItems.filter(e=>e.paidBy===u.username),sum=own.reduce((s,e)=>s+Number(e.amount||0),0),monthTotal=monthItems.reduce((s,e)=>s+Number(e.amount||0),0);return `<tr><td><div class="person-cell"><span class="tiny-avatar">${initials(u.name)}</span>${escapeHtml(u.name)}</div></td><td>${own.length}</td><td class="amount">${money(sum)}</td><td>${monthTotal?(sum/monthTotal*100).toFixed(1):'0.0'}%</td></tr>`}).join('')}</tbody></table></div>`;
   $('recentTable').innerHTML=tableHTML(state.expenses.slice(0,6),false);
   const max=t.total?Math.max(...values):0;
   $('contributionSnapshot').innerHTML=contributors.map((u,i)=>{const v=values[i],pct=t.total?v/t.total*100:0;return `<div class="snapshot-item"><span class="snapshot-name">${escapeHtml(u.name)}</span><span class="snapshot-value">${money(v)} · ${pct.toFixed(1)}%</span><div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div></div>`}).join('');
@@ -105,6 +107,7 @@ function renderDashboard(){
     return `<div class="snapshot-item"><span class="snapshot-name">${escapeHtml(name)}</span><span class="snapshot-value">${money(value)}</span><div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div></div>`;
   }).join('')||'<div class="empty-state">No category data yet.</div>';
 }
+$('dashboardExpenseType').addEventListener('change',renderDashboard);
 function drawChart(id,type,labels,values,label){
   if(state.charts[id])state.charts[id].destroy();
   const ctx=$(id).getContext('2d');
